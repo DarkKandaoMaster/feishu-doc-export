@@ -8,7 +8,7 @@ import pytest
 def convert(tmp_path, html, *args):
     src = tmp_path / "文档 甲.html"
     src.write_bytes(html if isinstance(html, bytes) else html.encode("utf-8-sig"))
-    return subprocess.run([sys.executable, Path(__file__).with_name("feishu_html2md.py"),
+    return subprocess.run([sys.executable, "-X", "utf8", Path(__file__).with_name("feishu_html2md.py"),
                            src, *args], encoding="utf-8", capture_output=True)
 
 
