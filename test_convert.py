@@ -32,3 +32,12 @@ def test_keep_output(tmp_path):
     dst.write_bytes(b"original")
     result = convert(tmp_path, block("text", "内容"))
     assert result.returncode != 0 and dst.read_bytes() == b"original"
+
+
+@pytest.mark.parametrize("html", ["<h1>标题</h1><p>普通网页</p>", "<html></html>",
+                                  block("text", "中文").encode("gbk"), "非网页"])
+def test_invalid_input(tmp_path, html):
+    result = convert(tmp_path, html)
+    assert result.returncode != 0 and "Traceback" not in result.stderr
+    assert "正文" in result.stderr or "UTF-8" in result.stderr
+    assert not (tmp_path / "文档 甲.md").exists()

@@ -118,6 +118,8 @@ def blocks_to_md(soup):
             out.append('\n'.join('> ' + l for l in lines(el).split('\n')))
         elif bt == 'table':
             out.append(table_md(el))
+    if not any(out[1:] if h1 else out):
+        raise ValueError('未识别出可转换的飞书正文块，请检查导出的 HTML')
     return out
 
 
@@ -147,6 +149,8 @@ if __name__ == '__main__':
         md = convert(args.src)
         with dst.open('x', encoding='utf-8', newline='\n') as output:
             output.write(md)
+    except UnicodeDecodeError:
+        parser.error('请将输入文件保存为 UTF-8 编码')
     except FileExistsError:
         parser.error(f'输出已存在，请另选路径：{dst}')
     except (OSError, ValueError) as exc:
