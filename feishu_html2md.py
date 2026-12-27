@@ -83,7 +83,9 @@ def code_md(block):
     lang = LANG_FIX.get(lang, lang)
     content = block.select_one('.code-block-content')
     body = '\n'.join(l.get_text().replace(ZERO, '') for l in content.select('.ace-line')) if content else ''
-    return '```%s\n%s\n```' % (lang, body.rstrip())
+    longest = max((len(m) for m in re.findall(r'`+', body)), default=0)
+    fence = '`' * max(3, longest + 1)
+    return f'{fence}{lang}\n{body}\n{fence}'
 
 
 def blocks_to_md(soup):
@@ -128,13 +130,15 @@ def convert(path):
     if soup.body is None:
         raise ValueError('HTML 中没有正文')
     chunks = blocks_to_md(soup)
-    is_item = [bool(re.match(r'^\s*(-|\d+\.)\s', c)) for c in chunks]
-    md = ''
-    for i, c in enumerate(chunks):
-        md += c
-        if i + 1 < len(chunks):
-            md += '\n' if (is_item[i] and is_item[i + 1]) else '\n\n'
-    return re.sub(r'\n{3,}', '\n\n', md).strip() + '\n'
+    pieces = []
+    previous_item = False
+    for chunk in chunks:
+        item = bool(re.match(r'^\s*(-|\d+\.)\s', chunk))
+        if pieces:
+            pieces.append('\n' if previous_item and item else '\n\n')
+        pieces.append(chunk)
+        previous_item = item
+    return ''.join(pieces).strip() + '\n'
 
 
 if __name__ == '__main__':

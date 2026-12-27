@@ -41,3 +41,13 @@ def test_invalid_input(tmp_path, html):
     assert result.returncode != 0 and "Traceback" not in result.stderr
     assert "正文" in result.stderr or "UTF-8" in result.stderr
     assert not (tmp_path / "文档 甲.md").exists()
+
+
+def test_code_fence(tmp_path):
+    lines = ["示例", "", "", "```", "  缩进  "]
+    body = "".join(f'<div class="ace-line">{s}</div>' for s in lines)
+    html = f'<div data-block-type="code"><div class="code-block-content">{body}</div></div>'
+    result = convert(tmp_path, html)
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "文档 甲.md").read_text(encoding="utf-8") == (
+        "````\n" + "\n".join(lines) + "\n````\n")
