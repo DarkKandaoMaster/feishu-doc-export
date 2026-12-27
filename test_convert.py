@@ -51,3 +51,10 @@ def test_code_fence(tmp_path):
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "文档 甲.md").read_text(encoding="utf-8") == (
         "````\n" + "\n".join(lines) + "\n````\n")
+
+
+def test_multiple_callout_paragraphs(tmp_path):
+    html = '<div data-block-type="callout">' + block("text", "第一行") + block("text", "第二行") + "</div>"
+    result = convert(tmp_path, html)
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "文档 甲.md").read_text(encoding="utf-8") == "> 第一行\n> 第二行\n"

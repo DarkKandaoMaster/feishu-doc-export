@@ -117,7 +117,7 @@ def blocks_to_md(soup):
         elif bt == 'divider':
             out.append('---')
         elif bt == 'callout':
-            out.append('\n'.join('> ' + l for l in lines(el).split('\n')))
+            out.append('\n'.join('> ' + inline(l) for l in el.select('.zone-container .ace-line')))
         elif bt == 'table':
             out.append(table_md(el))
     if not any(out[1:] if h1 else out):
