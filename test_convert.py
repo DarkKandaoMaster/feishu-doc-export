@@ -58,3 +58,13 @@ def test_multiple_callout_paragraphs(tmp_path):
     result = convert(tmp_path, html)
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "文档 甲.md").read_text(encoding="utf-8") == "> 第一行\n> 第二行\n"
+
+
+def test_scroll_export(tmp_path):
+    result = subprocess.run(["node", "collect_fixture.cjs"], cwd=Path(__file__).parent,
+                            encoding="utf-8", capture_output=True, timeout=15)
+    assert result.returncode == 0, result.stderr
+    exported = result.stdout[result.stdout.index("<!doctype html>"):]
+    assert convert(tmp_path, exported).returncode == 0
+    assert (tmp_path / "文档 甲.md").read_text(encoding="utf-8") == (
+        "# 测试 记录\n\n动态正文\n\n| 甲 |\n| --- |\n")

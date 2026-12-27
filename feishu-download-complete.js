@@ -31,6 +31,7 @@
   const originalTop = scroller.scrollTop;
   const blocks = new Map();
   const tables = new Map();
+  const unloaded = new Set();
   let sequence = 0;
 
   const serializeBlock = element => {
@@ -134,6 +135,12 @@
         continue;
       }
 
+      const placeholder = '.bear-virtual-renderUnit-placeholder';
+      if (element.matches(placeholder) || element.querySelector(placeholder)) {
+        if (!old) unloaded.add(key);
+        continue;
+      }
+      unloaded.delete(key);
       blocks.set(key, {
         blockId: element.getAttribute('data-block-id'),
         type: element.getAttribute('data-block-type') || '',
@@ -175,11 +182,13 @@
     scroller.scrollTo(0, originalTop);
   }
 
+  if (unloaded.size) throw new Error(`仍有 ${unloaded.size} 个正文块未加载，请重试。`);
   if (!blocks.size && !tables.size) throw new Error('没有采集到任何正文块。');
 
   const tableBlocks = [...tables.values()].map(table => {
     const rows = [...table.rows.values()].sort((a, b) => a.index - b.index);
     const cells = rows.flatMap(row => [...row.cells.values()]);
+    if (!cells.length) throw new Error(`表格 ${table.blockId} 未加载，请重试。`);
     const missing = cells.filter(cell => !cell.loaded);
     if (missing.length) {
       throw new Error(
