@@ -145,8 +145,10 @@ if __name__ == '__main__':
         if dst.exists() and args.src.samefile(dst):
             parser.error('输出路径与输入文件相同')
         md = convert(args.src)
-        with dst.open('w', encoding='utf-8', newline='\n') as output:
+        with dst.open('x', encoding='utf-8', newline='\n') as output:
             output.write(md)
+    except FileExistsError:
+        parser.error(f'输出已存在，请另选路径：{dst}')
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print('->', dst)

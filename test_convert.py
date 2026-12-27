@@ -1,0 +1,34 @@
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+
+def convert(tmp_path, html, *args):
+    src = tmp_path / "文档 甲.html"
+    src.write_bytes(html if isinstance(html, bytes) else html.encode("utf-8-sig"))
+    return subprocess.run([sys.executable, Path(__file__).with_name("feishu_html2md.py"),
+                           src, *args], encoding="utf-8", capture_output=True)
+
+
+def block(kind, text):
+    return (f'<div data-block-type="{kind}"><div class="zone-container">'
+            f'<div class="ace-line"><span data-leaf="true">{text}</span></div></div></div>')
+
+
+def test_blocks(tmp_path):
+    html = "<h1>文档</h1>" + block("heading2", "标题") + block("text", "内容")
+    html += block("bullet", "项目") + block("ordered", "编号")
+    html += '<table data-block-type="table"><tr><td>' + block("text", "甲|乙") + "</td></tr></table>"
+    result = convert(tmp_path, html)
+    assert result.returncode == 0, result.stderr
+    md = (tmp_path / "文档 甲.md").read_text(encoding="utf-8")
+    assert md == "# 文档\n\n## 标题\n\n内容\n\n- 项目\n1. 编号\n\n| 甲\\|乙 |\n| --- |\n"
+
+
+def test_keep_output(tmp_path):
+    dst = tmp_path / "文档 甲.md"
+    dst.write_bytes(b"original")
+    result = convert(tmp_path, block("text", "内容"))
+    assert result.returncode != 0 and dst.read_bytes() == b"original"
