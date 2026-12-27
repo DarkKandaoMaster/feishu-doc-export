@@ -24,6 +24,11 @@ def is_bold(el):
     return False
 
 
+def backticks(text, minimum):
+    longest = max((len(m) for m in re.findall(r'`+', text)), default=0)
+    return '`' * max(minimum, longest + 1)
+
+
 def inline(node):
     """把一个 ace-line 渲染成 markdown 行"""
     out = []
@@ -34,7 +39,10 @@ def inline(node):
         if code:
             t = code.get_text().replace(ZERO, '')
             if t.strip():
-                out.append('`%s`' % t)
+                fence = backticks(t, 1)
+                if t.startswith('`') or t.endswith('`') or (t.startswith(' ') and t.endswith(' ')):
+                    t = ' ' + t + ' '
+                out.append(f'{fence}{t}{fence}')
             continue
         t = sp.get_text().replace(ZERO, '')
         if not t:
@@ -83,8 +91,7 @@ def code_md(block):
     lang = LANG_FIX.get(lang, lang)
     content = block.select_one('.code-block-content')
     body = '\n'.join(l.get_text().replace(ZERO, '') for l in content.select('.ace-line')) if content else ''
-    longest = max((len(m) for m in re.findall(r'`+', body)), default=0)
-    fence = '`' * max(3, longest + 1)
+    fence = backticks(body, 3)
     return f'{fence}{lang}\n{body}\n{fence}'
 
 

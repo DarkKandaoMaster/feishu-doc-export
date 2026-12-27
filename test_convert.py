@@ -68,3 +68,10 @@ def test_scroll_export(tmp_path):
     assert convert(tmp_path, exported).returncode == 0
     assert (tmp_path / "文档 甲.md").read_text(encoding="utf-8") == (
         "# 测试 记录\n\n动态正文\n\n| 甲 |\n| --- |\n")
+
+
+def test_inline_code_backticks(tmp_path):
+    html = block("text", '<span class="inline-code">a`b</span>')
+    result = convert(tmp_path, html)
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "文档 甲.md").read_text(encoding="utf-8") == "``a`b``\n"
