@@ -221,11 +221,15 @@
     document.title ||
     '飞书文档'
   ).replaceAll('\u200B', '').trim();
-  const filename = title
+  const safeTitle = title
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
     .replace(/\s*-\s*飞书云文档\s*$/i, '')
     .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
-    .trim() + '.html';
+    .trim();
+  const { read } = new TextEncoder().encodeInto(safeTitle, new Uint8Array(248));
+  let stem = safeTitle.slice(0, read).replace(/[. ]+$/, '') || '飞书文档';
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(stem)) stem = '_' + stem;
+  const filename = stem + '.html';
   const textChars = ordered.reduce((total, block) => total + block.text.length, 0);
   const tableRows = tableBlocks.reduce((total, table) => total + table.rows, 0);
   const tableCells = tableBlocks.reduce((total, table) => total + table.cells, 0);

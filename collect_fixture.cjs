@@ -3,7 +3,7 @@ const { resolveObjectURL } = require('node:buffer');
 const { JSDOM } = require('jsdom');
 const assert = require('node:assert/strict');
 
-async function collect(empty) {
+async function collect(title, empty, output) {
   const dom = new JSDOM(`<title>测试 记录</title>
     <div class="bear-web-x-container">
       <div class="block docx-page-block" data-block-type="page" data-block-id="0">
@@ -18,7 +18,8 @@ async function collect(empty) {
       </div>
     </div>`, { runScripts: 'outside-only', url: 'https://example.org/doc' });
   const w = dom.window;
-  Object.assign(w, { URL, Blob });
+  Object.assign(w, { URL, Blob, TextEncoder });
+  w.document.title = title;
   const scroller = w.document.querySelector('.bear-web-x-container');
   if (empty) w.document.querySelector('tr').remove();
   scroller.scrollTop = 73;
@@ -36,11 +37,21 @@ async function collect(empty) {
     assert.equal(result.tableCells, 1);
     assert.equal(result.blocks, 2);
     const link = w.document.querySelector('iframe').contentDocument.getElementById('download');
-    assert.equal(link.download, '测试 记录.html');
-    process.stdout.write(await resolveObjectURL(link.href).text());
+    assert.ok(!/^(con|nul|aux|prn)?\.html$/i.test(link.download));
+    assert.ok(Buffer.byteLength(link.download) <= 255);
+    if (output) {
+      assert.equal(link.download, '测试 记录.html');
+      process.stdout.write(await resolveObjectURL(link.href).text());
+    }
   } finally {
     w.close();
   }
 }
 
-Promise.all([collect(false), assert.rejects(collect(true), /表格.*未加载/)]).catch(error => { console.error(error); process.exitCode = 1; });
+Promise.all([
+  collect('测试 记录', false, true),
+  assert.rejects(collect('空表', true, false), /表格.*未加载/),
+  collect('CON', false, false),
+  collect('中文'.repeat(80), false, false),
+  collect('?:<>', false, false),
+]).catch(error => { console.error(error); process.exitCode = 1; });
