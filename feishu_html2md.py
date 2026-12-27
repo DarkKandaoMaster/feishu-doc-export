@@ -59,7 +59,7 @@ def lines(block, sep='\n'):
     zone = block.select_one('.zone-container')
     if zone is None:
         return ''
-    return sep.join(inline(l) for l in zone.select('.ace-line'))
+    return sep.join(inline(line) for line in zone.select('.ace-line'))
 
 
 def depth_of(block):
@@ -90,7 +90,7 @@ def code_md(block):
     lang = btn.get_text().strip().lower() if btn else ''
     lang = LANG_FIX.get(lang, lang)
     content = block.select_one('.code-block-content')
-    body = '\n'.join(l.get_text().replace(ZERO, '') for l in content.select('.ace-line')) if content else ''
+    body = '\n'.join(line.get_text().replace(ZERO, '') for line in content.select('.ace-line')) if content else ''
     fence = backticks(body, 3)
     return f'{fence}{lang}\n{body}\n{fence}'
 
@@ -113,7 +113,7 @@ def blocks_to_md(soup):
         elif bt == 'text':
             t = lines(el)
             if t.strip():
-                out.append('\n'.join(pad + l for l in t.split('\n')))
+                out.append('\n'.join(pad + line for line in t.split('\n')))
         elif bt == 'bullet':
             out.append(pad + '- ' + lines(el, sep=' '))
         elif bt == 'ordered':
@@ -124,7 +124,7 @@ def blocks_to_md(soup):
         elif bt == 'divider':
             out.append('---')
         elif bt == 'callout':
-            out.append('\n'.join('> ' + inline(l) for l in el.select('.zone-container .ace-line')))
+            out.append('\n'.join('> ' + inline(line) for line in el.select('.zone-container .ace-line')))
         elif bt == 'table':
             out.append(table_md(el))
     if not any(out[1:] if h1 else out):
